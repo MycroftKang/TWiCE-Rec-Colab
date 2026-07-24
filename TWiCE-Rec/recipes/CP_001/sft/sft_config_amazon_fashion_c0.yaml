@@ -1,0 +1,69 @@
+# C0 (원본 3-태스크 Stage 2) — Amazon_Fashion, 연구 계획 §4.2
+# 원본 sft_config_amazon.yaml 대비 변경점:
+#   - domain: Amazon_Fashion
+#   - attn_implementation: 원본 flash_attention_2 → sdpa (Colab에서 flash-attn 빌드 회피,
+#     동일 수식의 커널 선택 — 속도 차이만 있고 수치 재현에는 영향 미미)
+#   - gradient_accumulation_steps 8→16: 원본은 2 GPU×2×8=유효 배치 32, Colab 1 GPU에서
+#     1×2×16=32로 유효 배치 보존
+#   - load_in_8bit True→False: Gemma-3 + bnb int8(MatMul8bitLt의 fp16 캐스팅)이 A100에서
+#     1스텝부터 grad_norm=NaN을 내는 것을 실측 확인(2026-07-21, EXPERIMENT_RESULTS.md §2).
+#     동결 베이스를 bf16으로 유지 — LoRA 학습 프로토콜은 동일, NaN 해소 + 속도 대폭 개선
+#   - output_dir/hub_model_id 도메인 반영, push_to_hub false 유지
+# Model arguments
+model_name_or_path: google/gemma-3-1b-it
+model_revision: main
+torch_dtype: bfloat16
+attn_implementation: sdpa
+
+# Data training arguments
+dataset_name: 'amazon'
+dataset_num_proc: 8
+domain: "Amazon_Fashion"
+# SFT trainer config
+bf16: true
+do_eval: false
+eval_strategy: 'no'
+eval_steps: 100
+gradient_accumulation_steps: 16
+gradient_checkpointing: True
+gradient_checkpointing_kwargs:
+  use_reentrant: True
+hub_model_id: google_gemma-3-1b-it_sft_c0_amazon_Amazon_Fashion
+hub_strategy: every_save
+learning_rate: 5.0e-05
+log_level: info
+logging_steps: 1
+logging_strategy: steps
+lr_scheduler_type: cosine_with_min_lr
+lr_scheduler_kwargs:
+  min_lr_rate: 0.1
+packing: False
+max_seq_length: 10000
+max_steps: -1
+num_train_epochs: 2
+output_dir: data/google_gemma-3-1b-it_sft_c0_amazon_Amazon_Fashion
+overwrite_output_dir: true
+per_device_eval_batch_size: 2
+per_device_train_batch_size: 2
+push_to_hub: false
+report_to:
+- wandb
+save_strategy: "steps"
+save_steps: 50
+save_total_limit: 1
+seed: 42
+use_liger: true
+warmup_ratio: 0.05
+use_peft: true
+lora_target_modules: ['v_proj', 'q_proj', 'k_proj', 'o_proj', 'gate_proj', 'up_proj', 'down_proj']
+lora_alpha: 16
+lora_r: 8
+lora_dropout : 0
+bias : "none"
+lora_task_type : "CAUSAL_LM"
+load_in_8bit: False
+optim: "paged_adamw_8bit"
+dataset_text_field: 'text'
+trust_remote_code: True
+use_liger_kernel: True
+group_by_length : True

@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.DS_Store
+
+TWiCE-Rec/.ipynb_checkpoints
+TWiCE-Rec/*/.ipynb_checkpoints/*
+TWiCE-Rec/*.checkpoint.ipynb
+TWiCE-Rec/**/__pycache__/
+TWiCE-Rec/**/.ipynb_checkpoints/
+TWiCE-Rec/.ipynb_checkpoints/
